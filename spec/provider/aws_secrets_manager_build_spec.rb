@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe EnvGateway::Provider::AwsSecretsManager do
+RSpec.describe Env::Gateway::Provider::AwsSecretsManager do
   BuildResponse = Struct.new(:secret_string, :version_id, :arn, :version_stages, keyword_init: true)
 
   class BuildStubClient
@@ -25,8 +25,8 @@ RSpec.describe EnvGateway::Provider::AwsSecretsManager do
     allow(provider).to receive(:require).with("aws-sdk-secretsmanager").and_raise(LoadError)
 
     expect { provider.fetch(credential_name: :api) }
-      .to raise_error(EnvGateway::ProviderError) { |error|
-        expect(error.message).to include("error_class=EnvGateway::ConfigurationError")
+      .to raise_error(Env::Gateway::ProviderError) { |error|
+        expect(error.message).to include("error_class=Env::Gateway::ConfigurationError")
       }
   end
 
@@ -38,17 +38,17 @@ RSpec.describe EnvGateway::Provider::AwsSecretsManager do
     provider = described_class.new(name: :aws, secret_id: "prod/api", client: client)
 
     expect { provider.fetch(credential_name: :api) }
-      .to raise_error(EnvGateway::MissingCredentialError, /secret value is empty/)
+      .to raise_error(Env::Gateway::MissingCredentialError, /secret value is empty/)
   end
 
   it "propagates provider errors without double wrapping" do
     client = Object.new
     def client.get_secret_value(**)
-      raise EnvGateway::MissingCredentialError, "not found"
+      raise Env::Gateway::MissingCredentialError, "not found"
     end
     provider = described_class.new(name: :aws, secret_id: "prod/api", client: client)
 
     expect { provider.fetch(credential_name: :api) }
-      .to raise_error(EnvGateway::MissingCredentialError, /not found/)
+      .to raise_error(Env::Gateway::MissingCredentialError, /not found/)
   end
 end

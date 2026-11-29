@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe EnvGateway::Provider::Base do
+RSpec.describe Env::Gateway::Provider::Base do
   subject(:provider) { described_class.new(name: "env", region: "us-east-1") }
 
   it "normalizes its name and keeps a frozen copy of options" do
@@ -24,7 +24,7 @@ RSpec.describe EnvGateway::Provider::Base do
   end
 end
 
-RSpec.describe EnvGateway::Provider::Response do
+RSpec.describe Env::Gateway::Provider::Response do
   it "normalizes and freezes non-secret routing information" do
     metadata = { env_key: "API_KEY" }
     response = described_class.new(

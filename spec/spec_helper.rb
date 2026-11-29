@@ -12,7 +12,7 @@ end
 
 $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 
-require "env_gateway"
+require "env/gateway"
 require "stringio"
 require "logger"
 require_relative "support/fakes"
@@ -56,9 +56,9 @@ RSpec.configure do |config|
   config.disable_monkey_patching!
 
   config.around do |example|
-    EnvGateway.reset!
+    Env::Gateway.reset!
     example.run
   ensure
-    EnvGateway.reset!
+    Env::Gateway.reset!
   end
 end

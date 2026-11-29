@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-module EnvGateway
+module Env
+  module Gateway
   module Provider
     # AWS Secrets Manager provider.
     #
@@ -83,5 +84,6 @@ module EnvGateway
         )
       end
     end
+  end
   end
 end

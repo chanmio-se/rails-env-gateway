@@ -2,7 +2,8 @@
 
 require "digest"
 
-module EnvGateway
+module Env
+  module Gateway
   module Provider
     # Reads credentials from ENV.
     class Env < Base
@@ -33,5 +34,6 @@ module EnvGateway
         credential_name.to_s.upcase
       end
     end
+  end
   end
 end

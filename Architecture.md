@@ -6,7 +6,7 @@ Credential を設定値ではなく、名前付きで取得できる管理対象
 
 ### 目的
 
-- 取得方法をアプリから隠蔽する（`EnvGateway.fetch(:name)` だけを知ればよい）
+- 取得方法をアプリから隠蔽する（`Env::Gateway.fetch(:name)` だけを知ればよい）
 - Provider を差し替え可能にする（ENV / AWS Secrets Manager / custom）
 - owner / metadata によって管理責任と用途を明示する
 - 秘密値をログ・例外・inspect 出力から排除する
@@ -24,7 +24,7 @@ Credential を設定値ではなく、名前付きで取得できる管理対象
 ## 2. コンポーネント
 
 ```
-EnvGateway (Facade)
+Env::Gateway (Facade)
  ├─ Configuration
  │   ├─ Registry ................ Definition の登録・参照
  │   └─ Provider::Factory ....... :env / :aws_secrets_manager / custom
@@ -69,5 +69,5 @@ fetch(credential_name:, **_options) -> Provider::Response
 ## 4. 拡張ポイント
 
 - `config.register_provider(:name, klass_or_block)` で Provider を追加できます。
-- Provider は `EnvGateway::Provider::Base` を継承し、`#fetch` を実装します。
+- Provider は `Env::Gateway::Provider::Base` を継承し、`#fetch` を実装します。
 - AWS SDK は遅延ロードし、`client:` 注入でテスト時に外部接続を避けられます。

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe EnvGateway::Credential do
+RSpec.describe Env::Gateway::Credential do
   def credential(**overrides)
     described_class.new(
       **{ name: :api, value: "secret", version: "v1", source: "fake" }.merge(overrides)
@@ -32,10 +32,10 @@ RSpec.describe EnvGateway::Credential do
   end
 end
 
-RSpec.describe EnvGateway::Registry do
+RSpec.describe Env::Gateway::Registry do
   it "reports registration and can be cleared" do
     registry = described_class.new
-    definition = EnvGateway::Definition.new(
+    definition = Env::Gateway::Definition.new(
       name: :api, provider_name: :env, owner: :ops
     )
     registry.register(definition)
@@ -51,7 +51,7 @@ RSpec.describe EnvGateway::Registry do
   end
 end
 
-RSpec.describe EnvGateway::DefinitionDSL do
+RSpec.describe Env::Gateway::DefinitionDSL do
   it "treats a hash first argument as options for provider" do
     definition = described_class.new.provider({ key: "API_KEY" })
                                 .owner(:ops)
@@ -62,7 +62,7 @@ RSpec.describe EnvGateway::DefinitionDSL do
   end
 end
 
-RSpec.describe EnvGateway do
+RSpec.describe Env::Gateway do
   it "exposes the configured logger" do
     logger = SpecSupport::MemoryLogger.new
     described_class.configure do |config|
@@ -77,13 +77,13 @@ RSpec.describe EnvGateway do
   end
 end
 
-RSpec.describe EnvGateway::Manager do
+RSpec.describe Env::Gateway::Manager do
   it "propagates domain errors from providers without wrapping them" do
-    EnvGateway.configure do |config|
+    Env::Gateway.configure do |config|
       config.register_provider(:failing) do |**_options|
-        Class.new(EnvGateway::Provider::Base) do
+        Class.new(Env::Gateway::Provider::Base) do
           def fetch(credential_name:, **_options)
-            raise EnvGateway::MissingCredentialError, "not configured"
+            raise Env::Gateway::MissingCredentialError, "not configured"
           end
         end.new(name: :failing)
       end
@@ -93,14 +93,14 @@ RSpec.describe EnvGateway::Manager do
       end
     end
 
-    expect { EnvGateway.fetch(:api) }
-      .to raise_error(EnvGateway::MissingCredentialError, /not configured/)
+    expect { Env::Gateway.fetch(:api) }
+      .to raise_error(Env::Gateway::MissingCredentialError, /not configured/)
   end
 
   it "wraps unexpected provider errors" do
-    EnvGateway.configure do |config|
+    Env::Gateway.configure do |config|
       config.register_provider(:broken) do |**_options|
-        Class.new(EnvGateway::Provider::Base) do
+        Class.new(Env::Gateway::Provider::Base) do
           def fetch(credential_name:, **_options)
             raise RuntimeError, "boom-secret"
           end
@@ -112,8 +112,8 @@ RSpec.describe EnvGateway::Manager do
       end
     end
 
-    expect { EnvGateway.fetch(:api) }
-      .to raise_error(EnvGateway::ProviderError) { |error|
+    expect { Env::Gateway.fetch(:api) }
+      .to raise_error(Env::Gateway::ProviderError) { |error|
         expect(error.message).to include("error_class=RuntimeError")
         expect(error.message).not_to include("boom-secret")
       }

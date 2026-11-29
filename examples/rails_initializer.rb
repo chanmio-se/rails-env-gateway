@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-# config/initializers/env_gateway.rb
+# config/initializers/env/gateway.rb
 #
 # Rails を使う場合、Railtie がロガーと Rake タスクを自動で設定します。
 # 設定は config/initializers から宣言的に行えます。
 
-require "env_gateway/rails"
+require "env/gateway/rails"
 
-EnvGateway.configure do |config|
+Env::Gateway.configure do |config|
   config.logger = Rails.logger
 
   config.register :stripe do
@@ -25,4 +25,4 @@ EnvGateway.configure do |config|
 end
 
 # 利用側
-# Stripe.api_key = EnvGateway.fetch_value(:stripe)
+# Stripe.api_key = Env::Gateway.fetch_value(:stripe)

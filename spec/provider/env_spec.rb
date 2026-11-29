@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe EnvGateway::Provider::Env do
+RSpec.describe Env::Gateway::Provider::Env do
   let(:provider) { described_class.new(name: :env) }
 
   around do |example|
@@ -31,7 +31,7 @@ RSpec.describe EnvGateway::Provider::Env do
     ENV.delete("STRIPE_API_KEY")
 
     expect { provider.fetch(credential_name: :stripe_api_key) }
-      .to raise_error(EnvGateway::MissingCredentialError) { |error|
+      .to raise_error(Env::Gateway::MissingCredentialError) { |error|
         expect(error.message).to include("credential=stripe_api_key")
         expect(error.message).not_to include("secret")
       }
@@ -52,7 +52,7 @@ RSpec.describe EnvGateway::Provider::Env do
     ENV["STRIPE_API_KEY"] = ""
 
     expect { provider.fetch(credential_name: :stripe_api_key) }
-      .to raise_error(EnvGateway::MissingCredentialError, /env_key=STRIPE_API_KEY/)
+      .to raise_error(Env::Gateway::MissingCredentialError, /env_key=STRIPE_API_KEY/)
   end
 
   it "redacts the value in inspect" do

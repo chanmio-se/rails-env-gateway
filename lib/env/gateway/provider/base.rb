@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-module EnvGateway
+module Env
+  module Gateway
   module Provider
     # Provider result. Contains only non-secret routing information plus the
     # value itself; the value is never included in inspect output.
@@ -81,5 +82,6 @@ module EnvGateway
         @lock.synchronize { @builders.keys }.freeze
       end
     end
+  end
   end
 end

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe EnvGateway do
+RSpec.describe Env::Gateway do
   around do |example|
     original = ENV["STRIPE_KEY"]
     example.run
@@ -22,7 +22,7 @@ RSpec.describe EnvGateway do
 
     credential = described_class.fetch(:stripe)
 
-    expect(credential).to be_a(EnvGateway::Credential)
+    expect(credential).to be_a(Env::Gateway::Credential)
     expect(credential.value).to eq("secret-token")
     expect(credential.source).to eq("env:STRIPE_KEY")
     expect(described_class.fetch_value(:stripe)).to eq("secret-token")

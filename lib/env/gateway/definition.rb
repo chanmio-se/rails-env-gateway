@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-module EnvGateway
+module Env
+  module Gateway
   # Immutable definition produced by the registration DSL.
   class Definition
     attr_reader :name, :provider_name, :provider_options, :owner, :metadata
@@ -77,5 +78,6 @@ module EnvGateway
       result.merge!(keyword)
       result
     end
+  end
   end
 end

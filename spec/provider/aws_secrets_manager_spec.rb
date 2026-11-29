@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe EnvGateway::Provider::AwsSecretsManager do
+RSpec.describe Env::Gateway::Provider::AwsSecretsManager do
   Response = Struct.new(:secret_string, :version_id, :arn, :version_stages, keyword_init: true)
 
   class FakeClient
@@ -53,7 +53,7 @@ RSpec.describe EnvGateway::Provider::AwsSecretsManager do
     empty_provider = described_class.new(name: :aws, secret_id: "prod/empty", client: empty_client)
 
     expect { empty_provider.fetch(credential_name: :empty) }
-      .to raise_error(EnvGateway::MissingCredentialError) { |error|
+      .to raise_error(Env::Gateway::MissingCredentialError) { |error|
         expect(error.message).not_to include("secret-string")
         expect(error.message).to include("credential=empty")
       }
@@ -67,7 +67,7 @@ RSpec.describe EnvGateway::Provider::AwsSecretsManager do
     failing = described_class.new(name: :aws, secret_id: "prod/stripe", client: failing_client)
 
     expect { failing.fetch(credential_name: :stripe) }
-      .to raise_error(EnvGateway::ProviderError) { |error|
+      .to raise_error(Env::Gateway::ProviderError) { |error|
         expect(error.message).to include("error_class=StandardError")
         expect(error.message).not_to include("aws-secret-value leaked")
       }
@@ -75,7 +75,7 @@ RSpec.describe EnvGateway::Provider::AwsSecretsManager do
 
   it "requires a secret_id" do
     expect { described_class.new(name: :aws) }
-      .to raise_error(EnvGateway::ConfigurationError)
+      .to raise_error(Env::Gateway::ConfigurationError)
   end
 
   it "exposes a safe description" do

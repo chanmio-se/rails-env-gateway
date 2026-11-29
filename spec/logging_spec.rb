@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe EnvGateway::Logging do
+RSpec.describe Env::Gateway::Logging do
   describe described_class::Null do
     subject(:logger) { described_class.new }
 

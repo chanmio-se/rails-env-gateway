@@ -1,15 +1,15 @@
 # frozen_string_literal: true
 
-require_relative "lib/env_gateway/version"
+require_relative "lib/env/gateway/version"
 
 Gem::Specification.new do |spec|
-  spec.name = "env_gateway"
-  spec.version = EnvGateway::VERSION
+  spec.name = "env-gateway"
+  spec.version = Env::Gateway::VERSION
   spec.authors = ["chanmio-se"]
   spec.email = [""]
   spec.summary = "Declarative credential gateway for Ruby applications"
   spec.description = <<~DESCRIPTION
-    EnvGateway provides a minimal credential gateway for Ruby applications.
+    Env::Gateway provides a minimal credential gateway for Ruby applications.
     It centralizes credential definitions, resolves values through pluggable providers,
     and keeps secret values out of logs, exceptions, and inspect output.
   DESCRIPTION

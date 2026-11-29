@@ -1,15 +1,15 @@
 # frozen_string_literal: true
 
-RSpec.describe EnvGateway::Manager do
+RSpec.describe Env::Gateway::Manager do
   let(:provider) do
     SpecSupport::FakeProvider.new(responses: [{ value: "secret", version: "v1" }])
   end
 
-  subject(:manager) { described_class.new(EnvGateway.configuration) }
+  subject(:manager) { described_class.new(Env::Gateway.configuration) }
 
   def configure
     provider_ref = provider
-    EnvGateway.configure do |config|
+    Env::Gateway.configure do |config|
       config.register_provider(:fake) { |**_options| provider_ref }
       config.register(:api) do
         provider :fake
@@ -40,6 +40,6 @@ RSpec.describe EnvGateway::Manager do
     configure
 
     expect { manager.status(:missing) }
-      .to raise_error(EnvGateway::UnknownCredentialError, /credential=missing/)
+      .to raise_error(Env::Gateway::UnknownCredentialError, /credential=missing/)
   end
 end

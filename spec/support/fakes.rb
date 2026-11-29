@@ -2,7 +2,7 @@
 
 module SpecSupport
   # Simple provider returning queued responses.
-  class FakeProvider < EnvGateway::Provider::Base
+  class FakeProvider < Env::Gateway::Provider::Base
     attr_reader :fetch_count
 
     def initialize(responses:, error: nil, delay: 0)
@@ -23,9 +23,9 @@ module SpecSupport
         item = @responses.length > 1 ? @responses.shift : @responses.first
         item.respond_to?(:call) ? item.call : item
       end
-      return response if response.is_a?(EnvGateway::Provider::Response)
+      return response if response.is_a?(Env::Gateway::Provider::Response)
 
-      EnvGateway::Provider::Response.new(
+      Env::Gateway::Provider::Response.new(
         value: response[:value],
         version: response[:version],
         source: "fake:#{credential_name}",

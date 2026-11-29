@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-module EnvGateway
+module Env
+  module Gateway
   # Thread-safe registry of credential definitions.
   class Registry
     def initialize
@@ -37,5 +38,6 @@ module EnvGateway
       @lock.synchronize { @definitions.clear }
       self
     end
+  end
   end
 end

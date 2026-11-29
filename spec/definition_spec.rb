@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe EnvGateway::Definition do
+RSpec.describe Env::Gateway::Definition do
   def definition(**overrides)
     described_class.new(
       **{ name: "api", provider_name: "env", owner: "ops" }.merge(overrides)
@@ -43,7 +43,7 @@ RSpec.describe EnvGateway::Definition do
   end
 end
 
-RSpec.describe EnvGateway::DefinitionDSL do
+RSpec.describe Env::Gateway::DefinitionDSL do
   subject(:dsl) { described_class.new }
 
   it "merges positional and keyword options for each section" do

@@ -1,6 +1,6 @@
-# env_gateway
+# env-gateway
 
-env_gateway は、アプリケーションの環境変数や Credential の取得を一元化し、設定値の取得元と利用側を分離するための Ruby Gem です。
+env-gateway は、アプリケーションの環境変数や Credential の取得を一元化し、設定値の取得元と利用側を分離するための Ruby Gem です。
 Credential を名前付きで定義し、利用側は取得元（ENV / AWS Secrets Manager など）を意識せずに値を取得できます。
 また、Credential ごとに Owner や用途などのメタデータを持たせることで、複数チームで開発するアプリケーションでも、設定の管理責任と利用目的を明確にできます。
 
@@ -27,7 +27,7 @@ Credential を名前付きで定義し、利用側は取得元（ENV / AWS Secre
 
 ```ruby
 # Gemfile
-gem "env_gateway"
+gem "env-gateway"
 ```
 
 AWS Secrets Manager を使う場合はアプリ側で SDK を追加します。
@@ -39,7 +39,7 @@ gem "aws-sdk-secretsmanager"
 ## Configuration
 
 ```ruby
-EnvGateway.configure do |config|
+Env::Gateway.configure do |config|
   config.register :stripe do
     provider :aws_secrets_manager,
              secret_id: "prod/stripe",
@@ -70,14 +70,14 @@ end
 ## Fetch
 
 ```ruby
-credential = EnvGateway.fetch(:stripe)
+credential = Env::Gateway.fetch(:stripe)
 credential.value        # => "sk_live_..." （明示的に要求した時だけ生の値）
 credential.version      # => Provider が返す version / ENV 値のハッシュ
 credential.source       # => "aws-secrets-manager:prod/stripe"
 credential.safe_summary # => 秘密値を含まない Hash
 ```
 
-`EnvGateway.fetch_value(:stripe)` は生の文字列を返すショートカットです。
+`Env::Gateway.fetch_value(:stripe)` は生の文字列を返すショートカットです。
 
 `Credential#to_s` と `#inspect` は常に `[FILTERED]` を返します。
 
@@ -88,10 +88,10 @@ puts credential.inspect # ... value=[FILTERED]
 
 ## Status
 
-`EnvGateway.status` は登録済み Credential の非秘密メタデータを返します。
+`Env::Gateway.status` は登録済み Credential の非秘密メタデータを返します。
 
 ```ruby
-EnvGateway.status(:stripe)
+Env::Gateway.status(:stripe)
 # => { name: :stripe, owner: :deal, provider: :aws_secrets_manager,
 #      metadata_keys: ["service", "tier"] }
 ```
@@ -147,10 +147,10 @@ bundle exec bundle-audit check --update
 Railtie が `Rails.logger` 統合と Rake タスク読み込みを行います。
 
 ```ruby
-# config/initializers/env_gateway.rb
-require "env_gateway/rails"
+# config/initializers/env/gateway.rb
+require "env/gateway/rails"
 
-EnvGateway.configure do |config|
+Env::Gateway.configure do |config|
   config.logger = Rails.logger
   # ...
 end
@@ -159,26 +159,26 @@ end
 Rake タスク:
 
 ```sh
-bin/rails env_gateway:status
-bin/rails env_gateway:fetch[stripe] # メタデータのみ表示
+bin/rails env/gateway:status
+bin/rails env/gateway:fetch[stripe] # メタデータのみ表示
 ```
 
 ## Extension points
 
 ```ruby
-class MyProvider < EnvGateway::Provider::Base
+class MyProvider < Env::Gateway::Provider::Base
   def fetch(credential_name:, **_options)
-    EnvGateway::Provider::Response.new(value: "...", source: "my-provider")
+    Env::Gateway::Provider::Response.new(value: "...", source: "my-provider")
   end
 end
 
-EnvGateway.configure do |config|
+Env::Gateway.configure do |config|
   config.register_provider(:my_provider, MyProvider)
   config.clock = -> { Time.current }
 end
 ```
 
-Provider は `#fetch(credential_name:, **_options)` を実装し、`EnvGateway::Provider::Response` を返します。
+Provider は `#fetch(credential_name:, **_options)` を実装し、`Env::Gateway::Provider::Response` を返します。
 
 ## Development
 

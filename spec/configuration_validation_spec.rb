@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe EnvGateway::Configuration do
+RSpec.describe Env::Gateway::Configuration do
   subject(:config) { described_class.new }
 
   it "starts with built-in providers" do
@@ -11,23 +11,23 @@ RSpec.describe EnvGateway::Configuration do
     config.register(:valid) { provider :env; owner :ops }
     expect(config.validate!).to equal(config)
 
-    invalid = EnvGateway::Definition.new(name: :broken, provider_name: :env)
+    invalid = Env::Gateway::Definition.new(name: :broken, provider_name: :env)
     config.registry.register(invalid)
 
     expect { config.validate! }
-      .to raise_error(EnvGateway::ConfigurationError, /owner is required/)
+      .to raise_error(Env::Gateway::ConfigurationError, /owner is required/)
   end
 
   it "requires a registration block" do
     expect { config.register(:api) }
-      .to raise_error(EnvGateway::ConfigurationError, /registration block required/)
+      .to raise_error(Env::Gateway::ConfigurationError, /registration block required/)
   end
 end
 
-RSpec.describe EnvGateway::Provider::Factory do
+RSpec.describe Env::Gateway::Provider::Factory do
   subject(:factory) { described_class.new }
 
-  let(:provider_class) { Class.new(EnvGateway::Provider::Base) }
+  let(:provider_class) { Class.new(Env::Gateway::Provider::Base) }
 
   it "registers and builds providers from classes or blocks" do
     expect(factory.register(:from_class, provider_class)).to equal(factory)
@@ -44,11 +44,11 @@ RSpec.describe EnvGateway::Provider::Factory do
     expect(factory).to be_registered("env")
     expect(factory).not_to be_registered(:missing)
     expect { factory.build(:missing) }
-      .to raise_error(EnvGateway::UnknownProviderError, /provider=missing/)
+      .to raise_error(Env::Gateway::UnknownProviderError, /provider=missing/)
   end
 
   it "requires a builder" do
     expect { factory.register(:broken) }
-      .to raise_error(EnvGateway::ConfigurationError, /provider builder or class required/)
+      .to raise_error(Env::Gateway::ConfigurationError, /provider builder or class required/)
   end
 end

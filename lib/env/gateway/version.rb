@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
-module EnvGateway
-  VERSION = "0.1.0"
+module Env
+  module Gateway
+    VERSION = "0.1.0"
+  end
 end

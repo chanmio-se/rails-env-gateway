@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-module EnvGateway
+module Env
+  module Gateway
   class Configuration
     attr_accessor :logger, :clock
     attr_reader :registry, :provider_factory
@@ -54,5 +55,6 @@ module EnvGateway
 
       true
     end
+  end
   end
 end

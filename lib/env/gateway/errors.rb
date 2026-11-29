@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
-require "env_gateway/logging"
+require "env/gateway/logging"
 
-module EnvGateway
+module Env
+  module Gateway
   # Base error. Only allow-listed context fields reach the message, and their
   # values are sanitized, so a secret can never be interpolated into an
   # exception message even if a caller passes an unexpected context key.
@@ -22,7 +23,7 @@ module EnvGateway
     private
 
     def build_message(message)
-      parts = ["[EnvGateway]"]
+      parts = ["[Env::Gateway]"]
       parts << "credential=#{Logging.sanitize(credential_name)}" if credential_name
       safe_context.each { |key, value| parts << "#{key}=#{Logging.sanitize(value)}" }
       safe_message = Logging.sanitize(message)
@@ -42,4 +43,5 @@ module EnvGateway
   class ProviderError < Error; end
   class MissingCredentialError < ProviderError; end
   class UnsupportedOperationError < Error; end
+  end
 end

@@ -26,9 +26,9 @@ end
 
 desc "Build the gem with RubyGems warnings treated as errors"
 task :gem_lint do
-  output = File.join(Dir.tmpdir, "env_gateway-#{EnvGateway::VERSION}.gem")
+  output = File.join(Dir.tmpdir, "env-gateway-#{Env::Gateway::VERSION}.gem")
   begin
-    sh "gem", "build", "env_gateway.gemspec", "--strict", "--output", output
+    sh "gem", "build", "env-gateway.gemspec", "--strict", "--output", output
   ensure
     FileUtils.rm_f(output)
   end

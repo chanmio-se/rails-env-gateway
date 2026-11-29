@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-RSpec.describe EnvGateway::Registry do
+RSpec.describe Env::Gateway::Registry do
   it "registers and fetches definitions by symbol or string" do
-    definition = EnvGateway::Definition.new(
+    definition = Env::Gateway::Definition.new(
       name: :stripe, provider_name: :env, owner: :deal
     )
     registry = described_class.new
@@ -15,11 +15,11 @@ RSpec.describe EnvGateway::Registry do
 
   it "raises a safe error for unknown credentials" do
     expect { described_class.new.fetch(:missing) }
-      .to raise_error(EnvGateway::UnknownCredentialError, /credential=missing/)
+      .to raise_error(Env::Gateway::UnknownCredentialError, /credential=missing/)
   end
 end
 
-RSpec.describe EnvGateway::Configuration do
+RSpec.describe Env::Gateway::Configuration do
   let(:config) { described_class.new }
 
   it "builds definitions from the declarative DSL" do
@@ -49,15 +49,15 @@ RSpec.describe EnvGateway::Configuration do
   it "rejects unknown providers and missing owners" do
     expect {
       config.register(:bad_provider) { provider :vault; owner :ops }
-    }.to raise_error(EnvGateway::UnknownProviderError)
+    }.to raise_error(Env::Gateway::UnknownProviderError)
 
     expect {
       config.register(:no_owner) { provider :env }
-    }.to raise_error(EnvGateway::ConfigurationError, /owner is required/)
+    }.to raise_error(Env::Gateway::ConfigurationError, /owner is required/)
   end
 
   it "allows custom providers" do
-    custom_provider = Class.new(EnvGateway::Provider::Base)
+    custom_provider = Class.new(Env::Gateway::Provider::Base)
     config.register_provider(:vault, custom_provider)
 
     expect {

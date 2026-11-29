@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-module EnvGateway
+module Env
+  module Gateway
   # Wires registry and providers together as a simple credential gateway.
   class Manager
     def initialize(configuration)
@@ -46,7 +47,7 @@ module EnvGateway
         owner: definition.owner,
         metadata: definition.metadata.merge(response.metadata)
       )
-    rescue EnvGateway::Error
+    rescue Env::Gateway::Error
       raise
     rescue StandardError => error
       raise ProviderError.new(
@@ -65,5 +66,6 @@ module EnvGateway
         metadata_keys: definition.metadata.keys.map(&:to_s).sort
       }
     end
+  end
   end
 end

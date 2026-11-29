@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-module EnvGateway
+module Env
+  module Gateway
   module Logging
     # Silent logger used by default. Host applications (and the Railtie) can
     # replace it with Rails.logger or any Logger-compatible object.
@@ -54,5 +55,6 @@ module EnvGateway
         value.class.name
       end
     end
+  end
   end
 end

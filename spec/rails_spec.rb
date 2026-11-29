@@ -2,12 +2,12 @@
 
 require "rails"
 require "rake"
-require "env_gateway/rails"
+require "env/gateway/rails"
 
 RSpec.describe "Rails integration" do
   it "provides an optional Railtie rather than an Engine" do
-    expect(EnvGateway::Railtie.superclass).to eq(::Rails::Railtie)
-    expect(EnvGateway::Railtie.ancestors).not_to include(::Rails::Engine)
+    expect(Env::Gateway::Railtie.superclass).to eq(::Rails::Railtie)
+    expect(Env::Gateway::Railtie.ancestors).not_to include(::Rails::Engine)
   end
 end
 
@@ -26,7 +26,7 @@ RSpec.describe "credential lifecycle rake tasks" do
   before do
     Rake.application = Rake::Application.new
     Rake::Task.define_task(:environment)
-    load File.expand_path("../lib/env_gateway/tasks/env_gateway.rake", __dir__)
+    load File.expand_path("../lib/env/gateway/tasks/gateway.rake", __dir__)
   end
 
   after do
@@ -35,7 +35,7 @@ RSpec.describe "credential lifecycle rake tasks" do
   end
 
   def task(name)
-    Rake::Task["env_gateway:#{name}"]
+    Rake::Task["env:gateway:#{name}"]
   end
 
   def capture_stdout
@@ -48,7 +48,7 @@ RSpec.describe "credential lifecycle rake tasks" do
 
   def register_credential
     ENV["SENDGRID_KEY"] = "manual-secret"
-    EnvGateway.configure do |config|
+    Env::Gateway.configure do |config|
       config.register(:sendgrid) do
         provider :env, key: "SENDGRID_KEY"
         owner :membership

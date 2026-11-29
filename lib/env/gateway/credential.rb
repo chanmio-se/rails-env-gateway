@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-module EnvGateway
+module Env
+  module Gateway
   # A snapshot of a credential. The raw value is only reachable through the
   # explicit #value reader; #to_s and #inspect are always redacted.
   class Credential
@@ -44,5 +45,6 @@ module EnvGateway
         fetched_at: fetched_at
       }
     end
+  end
   end
 end
