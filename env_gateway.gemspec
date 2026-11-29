@@ -5,7 +5,7 @@ require_relative "lib/env_gateway/version"
 Gem::Specification.new do |spec|
   spec.name = "env_gateway"
   spec.version = EnvGateway::VERSION
-  spec.authors = ["Credential Lifecycle contributors"]
+  spec.authors = ["chanmio-se"]
   spec.email = [""]
   spec.summary = "Declarative credential gateway for Ruby applications"
   spec.description = <<~DESCRIPTION
@@ -13,7 +13,7 @@ Gem::Specification.new do |spec|
     It centralizes credential definitions, resolves values through pluggable providers,
     and keeps secret values out of logs, exceptions, and inspect output.
   DESCRIPTION
-  spec.homepage = "https://github.com/example/env_gateway"
+  spec.homepage = "https://github.com/chanmio-se/rails-env-gateway"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.1.0"
 
