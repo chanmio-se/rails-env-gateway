@@ -1,0 +1,46 @@
+AllCops:
+  TargetRubyVersion: 3.1
+  NewCops: disable
+  SuggestExtensions: false
+  Exclude:
+    - "coverage/**/*"
+    - "vendor/**/*"
+
+# This gem enforces correctness and security, not a particular code style.
+Layout:
+  Enabled: false
+
+Lint:
+  Enabled: true
+
+Metrics:
+  Enabled: false
+
+Naming:
+  Enabled: false
+
+Security:
+  Enabled: true
+
+Style:
+  Enabled: false
+
+# Interface stubs and fakes intentionally keep the documented argument names.
+Lint/UnusedMethodArgument:
+  Exclude:
+    - "examples/**/*"
+    - "spec/**/*"
+
+Lint/UnusedBlockArgument:
+  Exclude:
+    - "spec/**/*"
+
+Lint/ConstantDefinitionInBlock:
+  Exclude:
+    - "spec/**/*"
+
+# Existing inline directives document intentional no-op interface methods.
+Lint/RedundantCopDisableDirective:
+  Enabled: false
+
+

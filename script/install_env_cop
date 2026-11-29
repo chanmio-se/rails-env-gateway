@@ -1,0 +1,320 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "fileutils"
+require "optparse"
+require "pathname"
+require "yaml"
+
+# Generates a project-local RuboCop cop that forbids direct ENV access
+# outside configuration entry points, and wires it into .rubocop.yml.
+module EnvCopInstaller
+  COP_BASENAME = "EnvironmentAccessOutsideConfig"
+  COP_FILE_BASENAME = "environment_access_outside_config"
+  DEFAULT_NAMESPACE = "Custom"
+  DEFAULT_ALLOWED_PATHS = [
+    "config/**/*",
+    "**/configuration.rb",
+    "**/config.rb"
+  ].freeze
+  MESSAGE = "Do not access ENV outside configuration files; inject values from config.".freeze
+
+  COP_TEMPLATE = <<~'COP_SOURCE'
+    # frozen_string_literal: true
+
+    module RuboCop
+      module Cop
+        module __NAMESPACE__
+          # Forbids direct ENV access outside configuration files.
+          #
+          # Allowed paths are configured with `AllowedPaths` in .rubocop.yml.
+          #
+          # @example
+          #   # bad, for example app/services/api_client.rb
+          #   ENV.fetch("API_TOKEN")
+          #
+          #   # good, for example config/initializers/credentials.rb
+          #   ENV.fetch("API_TOKEN")
+          class __COP_CLASS__ < Base
+            MSG = "__MESSAGE__"
+
+            def on_const(node)
+              return unless env_reference?(node)
+              return if allowed_path?
+
+              add_offense(node)
+            end
+
+            private
+
+            def env_reference?(node)
+              node.short_name == :ENV &&
+                (node.namespace.nil? || node.namespace.cbase_type?)
+            end
+
+            def allowed_path?
+              path = processed_source.file_path
+              return false if path.nil? || path.empty?
+
+              relative = relative_to_config(File.expand_path(path))
+              allowed_paths.any? do |pattern|
+                File.fnmatch?(pattern, relative, File::FNM_PATHNAME | File::FNM_EXTGLOB)
+              end
+            end
+
+            def relative_to_config(path)
+              if config.respond_to?(:path_relative_to_config)
+                config.path_relative_to_config(path)
+              else
+                Pathname.new(path).relative_path_from(Pathname.new(config_root)).to_s
+              end
+            end
+
+            def config_root
+              if config.respond_to?(:base_dir_for_path_parameters)
+                config.base_dir_for_path_parameters
+              else
+                Dir.pwd
+              end
+            end
+
+            def allowed_paths
+              Array(cop_config.fetch("AllowedPaths", []))
+            end
+          end
+        end
+      end
+    end
+  COP_SOURCE
+
+  SPEC_TEMPLATE = <<~'SPEC_SOURCE'
+    # frozen_string_literal: true
+
+    require "rubocop"
+    require "rubocop/rspec/support"
+    require_relative "__REQUIRE_RELATIVE__"
+
+    RSpec.describe RuboCop::Cop::__NAMESPACE__::__COP_CLASS__ do
+      subject(:cop) { described_class.new(config) }
+
+      let(:config) do
+        RuboCop::Config.new(
+          {
+            "__COP_KEY__" => {
+              "Enabled" => true,
+              "AllowedPaths" => [__ALLOWED_PATHS__]
+            }
+          },
+          File.join(Dir.pwd, ".rubocop.yml")
+        )
+      end
+
+      it "reports a direct ENV reference outside config" do
+        expect_offense(<<~RUBY, "app/services/api_client.rb")
+          token = ENV.fetch("API_TOKEN")
+                  ^^^ __MESSAGE__
+        RUBY
+      end
+
+      it "reports a fully qualified ENV reference" do
+        expect_offense(<<~RUBY, "app/services/api_client.rb")
+          token = ::ENV.fetch("API_TOKEN")
+                  ^^^^^ __MESSAGE__
+        RUBY
+      end
+
+      it "allows ENV under config/" do
+        expect_no_offenses(<<~RUBY, "config/initializers/credentials.rb")
+          ENV.fetch("API_TOKEN")
+        RUBY
+      end
+
+      it "allows ENV in configuration classes" do
+        expect_no_offenses(<<~RUBY, "lib/my_app/configuration.rb")
+          ENV.fetch("API_TOKEN")
+        RUBY
+      end
+
+      it "ignores similarly named constants" do
+        expect_no_offenses(<<~RUBY, "app/services/api_client.rb")
+          ENVIRONMENT = "production"
+        RUBY
+      end
+    end
+  SPEC_SOURCE
+
+  module_function
+
+  def run(argv)
+    options = parse_options(argv)
+    root = File.expand_path(argv.first || Dir.pwd)
+    abort "Not a directory: #{root}" unless File.directory?(root)
+
+    namespace = options[:namespace]
+    validate_namespace!(namespace)
+
+    cop_relative = File.join("lib", "rubocop", "cop", underscore(namespace), "#{COP_FILE_BASENAME}.rb")
+    spec_relative = File.join(
+      "spec", "rubocop", "cop", underscore(namespace), "#{COP_FILE_BASENAME}_spec.rb"
+    )
+    cop_path = File.join(root, cop_relative)
+    spec_path = File.join(root, spec_relative)
+    config_path = File.join(root, ".rubocop.yml")
+    cop_key = "#{namespace}/#{COP_BASENAME}"
+    require_path = "./#{cop_relative.sub(/\.rb\z/, "")}"
+
+    existing = [cop_path, spec_path].select { |path| File.exist?(path) }
+    unless existing.empty? || options[:force]
+      abort "Already exists (use --force to overwrite): #{existing.join(', ')}"
+    end
+
+    allowed_paths = (DEFAULT_ALLOWED_PATHS + options[:allowed_paths]).uniq
+    require_relative_path = relative_require_path(spec_path, cop_path)
+
+    FileUtils.mkdir_p(File.dirname(cop_path))
+    FileUtils.mkdir_p(File.dirname(spec_path))
+    File.write(cop_path, render_cop(namespace))
+    File.write(spec_path, render_spec(namespace, cop_key, allowed_paths, require_relative_path))
+    update_config(config_path, require_path, cop_key, allowed_paths)
+
+    puts "Created:"
+    puts "  #{cop_relative}"
+    puts "  #{spec_relative}"
+    puts "Updated: #{File.basename(config_path)} (require + #{cop_key})"
+    puts "Next:"
+    puts "  bundle exec rspec #{spec_relative}"
+    puts "  bundle exec rubocop"
+  end
+
+  def parse_options(argv)
+    options = { namespace: DEFAULT_NAMESPACE, allowed_paths: [], force: false }
+    parser = OptionParser.new do |opts|
+      opts.banner = "Usage: install_env_cop [OPTIONS] [PROJECT_ROOT]"
+      opts.on("-n", "--namespace NAME", "Cop namespace (default: #{DEFAULT_NAMESPACE})") do |value|
+        options[:namespace] = value
+      end
+      opts.on("-a", "--allow PATTERN", "Additional allowed path glob (repeatable)") do |value|
+        options[:allowed_paths] << value
+      end
+      opts.on("-f", "--force", "Overwrite existing generated files") do
+        options[:force] = true
+      end
+      opts.on("-h", "--help", "Show this help") do
+        puts opts
+        exit
+      end
+    end
+    parser.parse!(argv)
+    options
+  end
+
+  def validate_namespace!(namespace)
+    return if namespace.match?(/\A[A-Z][A-Za-z0-9_]*\z/)
+
+    abort "Invalid namespace: #{namespace.inspect} (use a single CamelCase constant)"
+  end
+
+  def underscore(name)
+    name.gsub(/([a-z\d])([A-Z])/, '\1_\2').downcase
+  end
+
+  def relative_require_path(spec_path, cop_path)
+    from = Pathname.new(File.dirname(spec_path))
+    to = Pathname.new(cop_path)
+    to.relative_path_from(from).to_s.sub(/\.rb\z/, "")
+  end
+
+  def render_cop(namespace)
+    COP_TEMPLATE
+      .gsub("__NAMESPACE__", namespace)
+      .gsub("__COP_CLASS__", COP_BASENAME)
+      .gsub("__MESSAGE__", MESSAGE)
+  end
+
+  def render_spec(namespace, cop_key, allowed_paths, require_relative_path)
+    SPEC_TEMPLATE
+      .gsub("__NAMESPACE__", namespace)
+      .gsub("__COP_CLASS__", COP_BASENAME)
+      .gsub("__COP_KEY__", cop_key)
+      .gsub("__ALLOWED_PATHS__", allowed_paths.map(&:inspect).join(", "))
+      .gsub("__REQUIRE_RELATIVE__", require_relative_path)
+      .gsub("__MESSAGE__", MESSAGE)
+  end
+
+  def update_config(config_path, require_path, cop_key, allowed_paths)
+    content = File.exist?(config_path) ? File.read(config_path) : ""
+    content = add_require(content, require_path)
+    content = add_cop_config(content, cop_key, allowed_paths)
+    File.write(config_path, content)
+  end
+
+  def add_require(content, require_path)
+    lines = content.lines
+    start = lines.index { |line| line.match?(/\Arequire:\s*(?:#.*)?\z/) }
+    unless start
+      return "#{require_block(nil, [require_path])}\n#{content}"
+    end
+
+    finish = require_block_end(lines, start)
+    value = lines[start].sub(/\Arequire:\s*/, "").chomp
+    comment = value[/#[^\n]*\z/]
+    entries = require_entries(lines, start, finish, value)
+    entries << require_path unless entries.any? { |entry| unquote(entry) == require_path }
+
+    lines[start...finish] = [require_block(comment, entries)]
+    lines.join
+  end
+
+  def require_block_end(lines, start)
+    value = lines[start].sub(/\Arequire:\s*/, "").chomp
+    return start + 1 unless value.empty? || value.start_with?("#")
+
+    index = start + 1
+    while index < lines.length
+      line = lines[index]
+      if line.strip.empty?
+        following = lines[index + 1]
+        break unless following&.match?(/\A\s+- /)
+
+        index += 1
+      elsif line.match?(/\A\s+- /)
+        index += 1
+      else
+        break
+      end
+    end
+    index
+  end
+
+  def require_entries(lines, start, finish, value)
+    if value.start_with?("[")
+      Array(YAML.safe_load(value)).map(&:to_s)
+    elsif !value.empty? && !value.start_with?("#")
+      [value.split("#", 2).first.to_s.strip].reject(&:empty?)
+    else
+      lines[(start + 1)...finish].filter_map do |line|
+        line.match(/\A\s+-\s+(.+?)\s*\z/)&.captures&.first
+      end
+    end
+  end
+
+  def require_block(comment, entries)
+    header = comment ? "require: #{comment}\n" : "require:\n"
+    header + entries.map { |entry| "  - #{entry}\n" }.join
+  end
+
+  def unquote(value)
+    value.to_s.delete_prefix('"').delete_prefix("'").delete_suffix('"').delete_suffix("'")
+  end
+
+  def add_cop_config(content, cop_key, allowed_paths)
+    pattern = /^#{Regexp.escape(cop_key)}:\s*(?:#.*)?$/
+    return content if content.match?(pattern)
+
+    block = +"#{cop_key}:\n  Enabled: true\n  AllowedPaths:\n"
+    allowed_paths.each { |path| block << "    - #{path.inspect}\n" }
+    content.empty? ? block : "#{content.rstrip}\n\n#{block}"
+  end
+end
+
+EnvCopInstaller.run(ARGV) if $PROGRAM_NAME == __FILE__
