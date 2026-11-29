@@ -16,6 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # A tag checkout leaves a detached HEAD, and Bundler's
+          # `release:source_control_push` would try to push `refs/heads/HEAD`.
+          # Check out a real branch (with tags) so `rake release` can run.
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: ruby/setup-ruby@v1
