@@ -5,28 +5,24 @@ on:
     tags:
       - 'v*'
 
-permissions:
-  contents: read
-
 jobs:
   publish:
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: write # `rake release` pushes the release tag
+      id-token: write # Trusted Publishing with RubyGems.org (OIDC)
+
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '4.0.10'
           bundler-cache: true
 
-      - name: Build gem
-        run: bundle exec rake build
-
-      - name: Publish to RubyGems
-        env:
-          GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
-        run: |
-          mkdir -p "$HOME/.gem"
-          printf -- "---\n:rubygems_api_key: ${GEM_HOST_API_KEY}\n" > "$HOME/.gem/credentials"
-          chmod 0600 "$HOME/.gem/credentials"
-          gem push pkg/*.gem
+      # Runs `bundle exec rake release` (build, tag, push) using temporary
+      # credentials issued by RubyGems.org's Trusted Publishing.
+      - uses: rubygems/release-gem@v1
