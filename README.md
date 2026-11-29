@@ -1,6 +1,8 @@
 # env_gateway
 
-外部サービスの API キーやパスワードを、アプリケーションから名前で参照できるようにする Ruby 向けの最小限の Credential Gateway です。
+env_gateway は、アプリケーションの環境変数や Credential の取得を一元化し、設定値の取得元と利用側を分離するための Ruby Gem です。
+Credential を名前付きで定義し、利用側は取得元（ENV / AWS Secrets Manager など）を意識せずに値を取得できます。
+また、Credential ごとに Owner や用途などのメタデータを持たせることで、複数チームで開発するアプリケーションでも、設定の管理責任と利用目的を明確にできます。
 
 ## このGemの役割
 
