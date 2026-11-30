@@ -36,7 +36,7 @@ module Env
       @metadata = {}
     end
 
-    # Defaults to the credential name upcased when no key is configured.
+    # Sets the ENV key explicitly. Configuration validation requires it.
     def env_key(key)
       @env_key = key
       self

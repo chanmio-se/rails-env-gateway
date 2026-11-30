@@ -4,7 +4,10 @@ RSpec.describe Env::Gateway::Configuration do
   subject(:config) { described_class.new }
 
   it "validates every registered definition on demand" do
-    config.register(:valid) { owner :ops }
+    config.register(:valid) do
+      env_key "VALID_KEY"
+      owner :ops
+    end
     expect(config.validate!).to equal(config)
 
     invalid = Env::Gateway::Definition.new(name: :broken)
@@ -12,6 +15,11 @@ RSpec.describe Env::Gateway::Configuration do
 
     expect { config.validate! }
       .to raise_error(Env::Gateway::ConfigurationError, /owner is required/)
+  end
+
+  it "requires an explicit ENV key" do
+    expect { config.register(:api) { owner :ops } }
+      .to raise_error(Env::Gateway::ConfigurationError, /env_key is required/)
   end
 
   it "requires a registration block" do

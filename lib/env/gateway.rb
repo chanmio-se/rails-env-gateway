@@ -4,7 +4,9 @@ require "env/gateway/version"
 require "env/gateway/errors"
 require "env/gateway/logging"
 require "env/gateway/credential"
+require "env/gateway/credential_set"
 require "env/gateway/definition"
+require "env/gateway/service_definition"
 require "env/gateway/registry"
 require "env/gateway/configuration"
 require "env/gateway/manager"
@@ -37,6 +39,14 @@ module Env
 
       def fetch_value(name, **options)
         manager.fetch_value(name, **options)
+      end
+
+      def service(name)
+        manager.service(name)
+      end
+
+      def service_value(name, field)
+        manager.service_value(name, field)
       end
 
       def status(name = nil)

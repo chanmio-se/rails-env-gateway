@@ -17,10 +17,12 @@ RSpec.describe "credential lifecycle rake tasks" do
   let(:original_application) { Rake.application }
 
   around do |example|
-    original = ENV["SENDGRID_KEY"]
+    originals = { "SENDGRID_KEY" => ENV["SENDGRID_KEY"], "SENDGRID_ID" => ENV["SENDGRID_ID"] }
     example.run
   ensure
-    original.nil? ? ENV.delete("SENDGRID_KEY") : ENV["SENDGRID_KEY"] = original
+    originals.each do |key, value|
+      value.nil? ? ENV.delete(key) : ENV[key] = value
+    end
   end
 
   before do
@@ -56,9 +58,22 @@ RSpec.describe "credential lifecycle rake tasks" do
     end
   end
 
+  def register_service
+    ENV["SENDGRID_KEY"] = "manual-secret"
+    ENV["SENDGRID_ID"] = "public-id"
+    Env::Gateway.configure do |config|
+      config.service :sendgrid_service do
+        owner :membership
+        credential :key, env_key: "SENDGRID_KEY"
+        credential :id, env_key: "SENDGRID_ID", secret: false
+      end
+    end
+  end
+
   it "ships supported lifecycle tasks" do
     expect(task(:status)).to be_a(Rake::Task)
     expect(task(:fetch)).to be_a(Rake::Task)
+    expect(task(:service)).to be_a(Rake::Task)
   end
 
   it "reports an empty registry without printing secrets" do
@@ -84,5 +99,27 @@ RSpec.describe "credential lifecycle rake tasks" do
 
   it "requires a credential name for fetch" do
     expect { task(:fetch).invoke }.to raise_error(ArgumentError, /NAME is required/)
+  end
+
+  it "prints service fields without secret values" do
+    register_service
+
+    result = capture_stdout { task(:service).invoke(:sendgrid_service) }
+
+    expect(result).to include("fields=key,id", "value=public-id")
+    expect(result).not_to include("manual-secret")
+  end
+
+  it "prints service status fields without values" do
+    register_service
+
+    result = capture_stdout { task(:status).invoke }
+
+    expect(result).to include("fields=key,id")
+    expect(result).not_to include("manual-secret", "public-id")
+  end
+
+  it "requires a service name" do
+    expect { task(:service).invoke }.to raise_error(ArgumentError, /NAME is required/)
   end
 end

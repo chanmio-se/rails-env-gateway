@@ -53,11 +53,51 @@ end
 
 | DSL | 意味 |
 | --- | --- |
-| `env_key "KEY"` | 参照する ENV キー。省略すると Credential 名を大文字にしたキーを使います |
+| `env_key "KEY"` | 参照する ENV キー（必須。省略すると `ConfigurationError`） |
 | `owner :team` | 管理責任チーム（必須） |
 | `metadata **attrs` | 監査用の非秘密メタデータ。runbook のパスなどもここに置けます |
+| `config.service :name` | 1サービスの複数 field をまとめて定義します（下記） |
 
-`env_key` には ENV キー名だけを書き、秘密値そのものは書かないでください。
+`env_key` には ENV キー名だけを書き、秘密値そのものは書かないでください。名前からの推导は行わないので、毎回明示してください。
+
+## Service（複数 Credential の一括管理）
+
+URL / ID / PASSWORD / KEY のように、1つのサービスに複数の値がある場合は `config.service` を使います。
+
+```ruby
+Env::Gateway.configure do |config|
+  config.service :checkout do
+    owner :deal
+    metadata runbook: "docs/runbooks/credential/checkout.md"
+
+    credential :key,      env_key: "CHECKOUT_KEY"
+    credential :password, env_key: "CHECKOUT_PASSWORD"
+    credential :id,       env_key: "CHECKOUT_ID", secret: false
+    credential :url,      env_key: "CHECKOUT_BASE_URL", secret: false
+  end
+end
+
+set = Env::Gateway.service(:checkout)
+set.key.value            # 生の文字列（明示的に要求した時だけ）
+set.password.fingerprint # field ごとのローテーション確認
+set.safe_summary         # field ごとの fingerprint（secret: false の field は value も含む）
+set.inspect              # 秘密 field の値は [FILTERED]
+
+# 1 field だけ欲しい場合（CredentialSet を経由せず生の文字列だけを返す）
+Env::Gateway.service_value(:checkout, :key)
+```
+
+| DSL | 意味 |
+| --- | --- |
+| `credential :key, env_key: "KEY"` | field を追加。`env_key` は必須（省略すると `ConfigurationError`） |
+| `credential :id, env_key: "ID", secret: false` | 非秘密として扱い、`to_s` / `inspect` / `safe_summary` に値を出します |
+
+- 既定ではすべての field が秘密として扱われます。`secret: false` はトークンや認証情報が絶対に混ざらない値にだけ付けてください
+- field が1つでも未設定または空なら `MissingCredentialError` です（部分成功の set は作りません）
+- 各 field の `metadata[:service_name]` にサービス名が入ります
+- `CredentialSet#to_s` は常に `[FILTERED]` です（秘密 field を含むため）
+
+Faraday に渡す例は `examples/faraday.rb` を参照してください。Faraday 自体は gem の依存ではありません。
 
 ## Fetch
 
@@ -69,7 +109,7 @@ credential.source       # => "env:STRIPE_API_KEY"
 credential.safe_summary # => 秘密値を含まない Hash
 ```
 
-`Env::Gateway.fetch_value(:stripe)` は生の文字列を返すショートカットです。
+`Env::Gateway.fetch_value(:stripe)` は `Credential` を経由せず生の文字列だけを返すショートカットです（メタデータは捨てられます）。service の field なら `Env::Gateway.service(:checkout).key.value`、1 field だけなら `Env::Gateway.service_value(:checkout, :key)` で取得できます。どちらも生の文字列なので、`puts` やログに流さず設定先へ渡すだけにしてください。値を確認する場合は `safe_summary` / `inspect` を使います。
 
 `Env::Gateway::Credential#to_s` は `[FILTERED]` を返します。`#inspect` は値を `[FILTERED]` にしたうえで、メタデータ（name / fingerprint / source / metadata_keys）を出力します。
 
@@ -86,6 +126,11 @@ puts credential.inspect # ... value=[FILTERED]
 Env::Gateway.status(:stripe)
 # => { name: :stripe, owner: :deal,
 #      metadata_keys: ["runbook", "service", "tier"] }
+
+# service の場合は field 名も返ります（値は返しません）
+Env::Gateway.status(:checkout)
+# => { name: :checkout, owner: :deal,
+#      metadata_keys: ["runbook"], fields: [:key, :password, :id, :url] }
 ```
 
 ## 取得元
@@ -99,7 +144,7 @@ config.register :sendgrid do
 end
 ```
 
-- `env_key` を省略すると `CREDENTIAL_NAME` を ENV キーとして使います。
+- `env_key` は必須です。省略すると `ConfigurationError` になります（名前からの自動推导はしません）。
 - 値が未設定または空の場合は `MissingCredentialError` を返します。
 - 想定外の失敗は `ProviderError` としてラップし、元の例外メッセージは使いません（`error_class` のみ保持）。
 
@@ -111,7 +156,7 @@ end
 | --- | --- |
 | 秘密値がログに出る | `Logging.log` は allow list のフィールドのみを記録 |
 | 例外メッセージに秘密が混ざる | `Error` は許可された context のみをサニタイズして構築。ENV 読み取り時の元メッセージは使わない（`error_class` のみ保持） |
-| `inspect` / `to_s` / status / Rake 出力で漏れる | `Credential#to_s` は `[FILTERED]`、`Credential#inspect` は値を `[FILTERED]`。status/Rake はメタデータのみ |
+| `inspect` / `to_s` / status / Rake 出力で漏れる | 秘密 field の値は `[FILTERED]`。`secret: false` を付けた field のみ表示。status/Rake はメタデータと field 名のみ |
 | テストで外部サービスに接続する | 内蔵する取得元は ENV のみ。テストでは ENV 値を書き換えて検証します |
 
 再現コマンド:
@@ -141,7 +186,8 @@ Rake タスク:
 
 ```sh
 bin/rails env/gateway:status
-bin/rails env/gateway:fetch[stripe] # メタデータのみ表示
+bin/rails env/gateway:fetch[stripe]      # メタデータのみ表示
+bin/rails env/gateway:service[checkout]  # 秘密 field は fingerprint、secret: false は value
 ```
 
 ## Runbook
@@ -169,7 +215,7 @@ bin/rails env/gateway:fetch[stripe] # メタデータのみ表示
 ### 値を更新する（ローテーション）
 
 1. デプロイ先の ENV 値を差し替えます。
-2. `bin/rails runner 'puts Env::Gateway.fetch(:stripe).fingerprint'` で fingerprint が変わったことを確認します。値そのものは出力しません。
+2. `bin/rails runner 'puts Env::Gateway.fetch(:stripe).fingerprint'` で fingerprint が変わったことを確認します。service の場合は `Env::Gateway.service(:checkout).key.fingerprint` のように field 単位で確認します。値そのものは出力しません。
 3. `docs/runbooks/credential.md` に更新日と fingerprint の変更履歴を追記します。
 
 ### Credential を削除する
@@ -183,6 +229,7 @@ bin/rails env/gateway:fetch[stripe] # メタデータのみ表示
 | name | env_key | owner | added | updated |
 | --- | --- | --- | --- | --- |
 | stripe | `STRIPE_API_KEY` | deal | 2026-11-30 | 2026-11-30 |
+| checkout (key) | `CHECKOUT_KEY` | deal | 2026-11-30 | 2026-11-30 |
 
 秘密値そのものは runbook や `docs/` に書かないでください。書くのは ENV キー名、owner、fingerprint、日付などのメタデータだけです。
 

@@ -11,6 +11,17 @@ RSpec.describe "secret redaction" do
     expect(credential.value).to eq("top-secret-value")
   end
 
+  it "renders only fields explicitly marked secret: false" do
+    credential = Env::Gateway::Credential.new(
+      name: :url, value: "https://example.com", fingerprint: "v1", source: "env:URL", secret: false
+    )
+
+    expect(credential).not_to be_secret
+    expect(credential.to_s).to eq("https://example.com")
+    expect(credential.inspect).to include("value=https://example.com")
+    expect(credential.safe_summary).to have_key(:value)
+  end
+
   it "does not interpolate values into configuration errors" do
     error = Env::Gateway::ProviderError.new(
       "provider failed", credential_name: :api, error_class: "RuntimeError"

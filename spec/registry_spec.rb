@@ -15,6 +15,36 @@ RSpec.describe Env::Gateway::Registry do
     expect { described_class.new.fetch(:missing) }
       .to raise_error(Env::Gateway::UnknownCredentialError, /credential=missing/)
   end
+
+  it "registers and fetches service definitions" do
+    definition = Env::Gateway::ServiceDefinition.new(
+      name: :stripe, owner: :deal, metadata: {}, fields: []
+    )
+    registry = described_class.new
+    registry.register_service(definition)
+
+    expect(registry.fetch_service("stripe")).to equal(definition)
+    expect(registry.service_names).to eq([:stripe])
+    expect(registry.service_registered?(:stripe)).to be(true)
+  end
+
+  it "raises a safe error for unknown services" do
+    expect { described_class.new.fetch_service(:missing) }
+      .to raise_error(Env::Gateway::UnknownCredentialError, /credential=missing/)
+  end
+
+  it "clears credentials and services together" do
+    registry = described_class.new
+    registry.register(Env::Gateway::Definition.new(name: :api, owner: :ops))
+    registry.register_service(
+      Env::Gateway::ServiceDefinition.new(name: :stripe, owner: :deal, metadata: {}, fields: [])
+    )
+
+    registry.clear
+
+    expect(registry.names).to be_empty
+    expect(registry.service_names).to be_empty
+  end
 end
 
 RSpec.describe Env::Gateway::Configuration do

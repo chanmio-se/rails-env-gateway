@@ -62,7 +62,10 @@ RSpec.describe Env::Gateway do
     logger = SpecSupport::MemoryLogger.new
     described_class.configure do |config|
       config.logger = logger
-      config.register(:api) { owner :ops }
+      config.register(:api) do
+        env_key "API_KEY"
+        owner :ops
+      end
     end
 
     expect(described_class.logger).to equal(logger)
