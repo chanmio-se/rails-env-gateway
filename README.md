@@ -156,7 +156,7 @@ bin/rails env/gateway:fetch[stripe] # メタデータのみ表示
    config.register :stripe do
      env_key "STRIPE_API_KEY"
      owner :deal
-     metadata service: "payments", runbook: "docs/runbooks/credential.md"
+     metadata service: "payments", runbook: "docs/runbooks/credential/stripe.md"
    end
    ```
 
