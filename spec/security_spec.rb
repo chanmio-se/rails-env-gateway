@@ -1,21 +1,19 @@
 # frozen_string_literal: true
 
 RSpec.describe "secret redaction" do
-  it "redacts credential objects and provider responses" do
+  it "redacts credential objects" do
     credential = Env::Gateway::Credential.new(
-      name: :api, value: "top-secret-value", version: "v1", source: "fake"
+      name: :api, value: "top-secret-value", fingerprint: "v1", source: "env:API"
     )
-    response = Env::Gateway::Provider::Response.new(value: "top-secret-value", version: "v1")
 
-    objects = [credential, response]
-    expect(objects.map(&:inspect).join).not_to include("top-secret-value")
+    expect(credential.inspect).not_to include("top-secret-value")
     expect(credential.to_s).to eq(Env::Gateway::Credential::REDACTED)
     expect(credential.value).to eq("top-secret-value")
   end
 
   it "does not interpolate values into configuration errors" do
     error = Env::Gateway::ProviderError.new(
-      "provider failed", credential_name: :api, provider: :env, error_class: "RuntimeError"
+      "provider failed", credential_name: :api, error_class: "RuntimeError"
     )
 
     expect(error.message).to include("credential=api")

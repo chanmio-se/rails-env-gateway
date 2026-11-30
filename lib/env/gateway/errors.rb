@@ -9,7 +9,7 @@ module Env
   # exception message even if a caller passes an unexpected context key.
   class Error < StandardError
     SAFE_CONTEXT_KEYS = %i[
-      provider keys stage error_class secret_id env_key credential
+      provider keys stage error_class env_key credential
     ].freeze
 
     attr_reader :credential_name, :context
@@ -38,7 +38,6 @@ module Env
 
   class ConfigurationError < Error; end
   class UnknownCredentialError < Error; end
-  class UnknownProviderError < Error; end
 
   class ProviderError < Error; end
   class MissingCredentialError < ProviderError; end

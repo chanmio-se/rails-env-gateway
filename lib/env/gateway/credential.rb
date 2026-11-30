@@ -7,9 +7,9 @@ module Env
   class Credential
     REDACTED = "[FILTERED]"
 
-    attr_reader :name, :value, :version, :source, :fetched_at, :owner, :metadata
+    attr_reader :name, :value, :fingerprint, :source, :fetched_at, :owner, :metadata
 
-    def initialize(name:, value:, version:, source:, fetched_at: Time.now,
+    def initialize(name:, value:, fingerprint:, source:, fetched_at: Time.now,
                    owner: nil, metadata: {})
       if value.nil? || value.to_s.empty?
         raise ArgumentError, "value must not be empty"
@@ -17,7 +17,7 @@ module Env
 
       @name = name.to_sym
       @value = value.to_s.freeze
-      @version = version.nil? ? nil : version.to_s.freeze
+      @fingerprint = fingerprint.nil? ? nil : fingerprint.to_s.freeze
       @source = source.to_s.freeze
       @fetched_at = fetched_at
       @owner = owner&.to_sym
@@ -31,7 +31,7 @@ module Env
     end
 
     def inspect
-      "#<#{self.class.name} name=#{name} version=#{version || "unknown"} " \
+      "#<#{self.class.name} name=#{name} fingerprint=#{fingerprint || "unknown"} " \
         "source=#{source} metadata_keys=#{metadata.keys.map(&:to_s).sort.join(",")} " \
         "value=#{REDACTED}>"
     end
@@ -41,7 +41,7 @@ module Env
         name: name,
         owner: owner,
         source: source,
-        version: version,
+        fingerprint: fingerprint,
         fetched_at: fetched_at
       }
     end

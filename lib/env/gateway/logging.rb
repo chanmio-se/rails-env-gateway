@@ -20,7 +20,7 @@ module Env
     # Only these fields are ever forwarded to a logger. Raw credential values
     # are deliberately not part of the allow list.
     SAFE_FIELDS = %i[
-      credential provider source version fetched_at status step error_class
+      credential provider source fingerprint fetched_at status step error_class
       strategy owner result listener reason event detail count
     ].freeze
 

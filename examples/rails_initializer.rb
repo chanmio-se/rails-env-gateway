@@ -11,15 +11,13 @@ Env::Gateway.configure do |config|
   config.logger = Rails.logger
 
   config.register :stripe do
-    provider :aws_secrets_manager,
-             secret_id: "prod/stripe",
-             region: ENV.fetch("AWS_REGION", "ap-northeast-1")
+    env_key "STRIPE_API_KEY"
     owner :deal
     metadata service: "payments"
   end
 
   config.register :sendgrid do
-    provider :env, key: "SENDGRID_API_KEY"
+    env_key "SENDGRID_API_KEY"
     owner :membership
   end
 end

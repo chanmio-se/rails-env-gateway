@@ -15,7 +15,6 @@ $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 require "env/gateway"
 require "stringio"
 require "logger"
-require_relative "support/fakes"
 
 module SpecSupport
   class FakeClock

@@ -10,7 +10,7 @@ Gem::Specification.new do |spec|
   spec.summary = "Declarative credential gateway for Ruby applications"
   spec.description = <<~DESCRIPTION
     Env::Gateway provides a minimal credential gateway for Ruby applications.
-    It centralizes credential definitions, resolves values through pluggable providers,
+    It centralizes credential definitions, resolves values from ENV,
     and keeps secret values out of logs, exceptions, and inspect output.
   DESCRIPTION
   spec.homepage = "https://github.com/chanmio-se/rails-env-gateway"
@@ -28,9 +28,7 @@ Gem::Specification.new do |spec|
   ].reject { |path| File.directory?(path) }
   spec.require_paths = ["lib"]
 
-  # Runtime dependencies are intentionally empty. The AWS SDK is optional and
-  # loaded lazily only when the AWS provider is used without an injected client.
-  spec.add_development_dependency "aws-sdk-secretsmanager", "~> 1.0"
+  # Runtime dependencies are intentionally empty.
   spec.add_development_dependency "bundler-audit", "~> 0.9"
   spec.add_development_dependency "railties", ">= 6.1", "< 9"
   spec.add_development_dependency "rake", "~> 13.0"

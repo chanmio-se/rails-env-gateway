@@ -50,7 +50,7 @@ RSpec.describe "credential lifecycle rake tasks" do
     ENV["SENDGRID_KEY"] = "manual-secret"
     Env::Gateway.configure do |config|
       config.register(:sendgrid) do
-        provider :env, key: "SENDGRID_KEY"
+        env_key "SENDGRID_KEY"
         owner :membership
       end
     end
@@ -69,7 +69,7 @@ RSpec.describe "credential lifecycle rake tasks" do
     register_credential
 
     status = capture_stdout { task(:status).reenable; task(:status).invoke }
-    expect(status).to include("sendgrid", "owner=membership", "provider=env")
+    expect(status).to include("sendgrid", "owner=membership")
     expect(status).not_to include("manual-secret")
   end
 

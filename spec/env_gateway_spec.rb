@@ -10,13 +10,13 @@ RSpec.describe Env::Gateway do
 
   def register_stripe(config)
     config.register(:stripe) do
-      provider :env, key: "STRIPE_KEY"
+      env_key "STRIPE_KEY"
       owner :deal
       metadata service: "payments"
     end
   end
 
-  it "exposes a declarative configuration and hides provider details from fetch" do
+  it "exposes a declarative configuration and hides ENV details from fetch" do
     ENV["STRIPE_KEY"] = "secret-token"
     described_class.configure { |config| register_stripe(config) }
 
@@ -45,7 +45,7 @@ RSpec.describe Env::Gateway do
 
     status = described_class.status(:stripe)
     expect(status).to eq(
-      name: :stripe, owner: :deal, provider: :env, metadata_keys: ["service"]
+      name: :stripe, owner: :deal, metadata_keys: ["service"]
     )
     expect(described_class.status.map { |row| row[:name] }).to eq([:stripe])
   end

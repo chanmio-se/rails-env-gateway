@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
+require "digest"
+
 module Env
   module Gateway
-  # Wires registry and providers together as a simple credential gateway.
+  # Reads ENV values and exposes them as Credential objects.
   class Manager
     def initialize(configuration)
       @configuration = configuration
       @registry = configuration.registry
-      @providers = {}
-      @providers_lock = Mutex.new
     end
 
     def fetch(name, **_options)
@@ -28,41 +28,41 @@ module Env
 
     private
 
-    def provider_for(definition)
-      @providers_lock.synchronize do
-        @providers[definition.name] ||= @configuration.provider_factory.build(
-          definition.provider_name, **definition.provider_options
+    def load_credential(definition)
+      key = env_key_for(definition)
+      value = ENV[key]
+      if value.nil? || value.to_s.empty?
+        raise MissingCredentialError.new(
+          "credential is not set", credential_name: definition.name, env_key: key
         )
       end
-    end
 
-    def load_credential(definition)
-      response = provider_for(definition).fetch(credential_name: definition.name, stage: :active)
       Credential.new(
         name: definition.name,
-        value: response.value,
-        version: response.version,
-        source: response.source,
-        fetched_at: response.fetched_at,
+        value: value,
+        fingerprint: Digest::SHA256.hexdigest(value)[0, 16],
+        source: "env:#{key}",
         owner: definition.owner,
-        metadata: definition.metadata.merge(response.metadata)
+        metadata: definition.metadata.merge(env_key: key)
       )
     rescue Env::Gateway::Error
       raise
     rescue StandardError => error
       raise ProviderError.new(
-        "provider fetch failed",
+        "env fetch failed",
         credential_name: definition.name,
-        provider: definition.provider_name,
         error_class: error.class.name
       )
+    end
+
+    def env_key_for(definition)
+      definition.env_key || definition.name.to_s.upcase
     end
 
     def status_for(definition)
       {
         name: definition.name,
         owner: definition.owner,
-        provider: definition.provider_name,
         metadata_keys: definition.metadata.keys.map(&:to_s).sort
       }
     end

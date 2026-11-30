@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# 最もシンプルな導入例: ENV Provider。
+# 最もシンプルな導入例: ENV からの取得。
 # 秘密値は ENV["PAYMENTS_API_KEY"] に置き、アプリからは名前だけで参照します。
 
 require "env/gateway"
@@ -9,7 +9,7 @@ ENV["PAYMENTS_API_KEY"] = "replace-me"
 
 Env::Gateway.configure do |config|
   config.register :payments do
-    provider :env, key: "PAYMENTS_API_KEY"
+    env_key "PAYMENTS_API_KEY"
     owner :payments_team
   end
 end

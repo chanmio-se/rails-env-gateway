@@ -6,8 +6,7 @@ Credential を設定値ではなく、名前付きで取得できる管理対象
 
 ### 目的
 
-- 取得方法をアプリから隠蔽する（`Env::Gateway.fetch(:name)` だけを知ればよい）
-- Provider を差し替え可能にする（ENV / AWS Secrets Manager / custom）
+- ENV へのアクセスを gem 内の一箇所に閉じ込める（`Env::Gateway.fetch(:name)` だけを知ればよい）
 - owner / metadata によって管理責任と用途を明示する
 - 秘密値をログ・例外・inspect 出力から排除する
 
@@ -16,6 +15,7 @@ Credential を設定値ではなく、名前付きで取得できる管理対象
 - キャッシュ、TTL、stale fallback、prefetch
 - Rotation / Adapter / Journal / Lock / Application verification
 - Reload / subscribe / restart propagation
+- 取得元の差し替え（ENV 固定）
 - 外部サービス API の発行・失効・検証
 - 分散イベント配信・デプロイ制御
 
@@ -26,36 +26,33 @@ Credential を設定値ではなく、名前付きで取得できる管理対象
 ```
 Env::Gateway (Facade)
  ├─ Configuration
- │   ├─ Registry ................ Definition の登録・参照
- │   └─ Provider::Factory ....... :env / :aws_secrets_manager / custom
+ │   └─ Registry ................ Definition の登録・参照
  └─ Manager (runtime)
-     └─ Provider instances ...... credential ごとにキャッシュ
+     └─ ENV ..................... 値を読み Credential を組み立てる
 ```
 
 ### Credential Registry / Definition
 
-`Definition` は name / provider / provider_options / owner / metadata を持つ不変オブジェクトです。
+`Definition` は name / env_key / owner / metadata を持つ不変オブジェクトです。
 
-- 登録時に Provider の存在と owner を検証します。
-- `Definition#to_h` は provider options を含めません（秘密のヒントを出さないため）。
+- 登録時に owner を検証します。
+- `env_key` を省略すると Credential 名を大文字にしたキーを使います。
+- `Definition#to_h` は env_key を含めません（ルーティング情報として扱うため）。
 
-### Provider
+### ENV 値の読み取り
 
-共通インターフェース:
+`Manager#fetch` が次の処理を一箇所で行います。
 
-```ruby
-fetch(credential_name:, **_options) -> Provider::Response
-```
-
-- `Response` は `value`, `version`, `source`, `fetched_at`, `metadata` を持ちます。
-- `Response#inspect` は値を `[FILTERED]` にします。
-- 失敗は `ProviderError` / `MissingCredentialError` として扱い、元の例外メッセージは再利用しません。
+- `env_key` に対応する ENV 値を読み、空なら `MissingCredentialError` を返す。
+- `fingerprint` は値から導出した SHA256 の先頭16文字、`source` は `env:<key>` とする。
+- `metadata` は定義側の情報と `env_key` をマージする。
+- 想定外の例外は `ProviderError` としてラップし、元の例外メッセージは再利用しない。
 
 ### Manager
 
-- `fetch` は Provider から Credential を取得して `Credential` オブジェクトを返します。
+- `fetch` は `Credential` オブジェクトを返します。
 - `fetch_value` は `Credential#value` を返します。
-- `status` は非秘密メタデータのみを返します。
+- `status` は name / owner / metadata_keys のみを返します。
 
 ## 3. 秘密値の扱い
 
@@ -63,11 +60,5 @@ fetch(credential_name:, **_options) -> Provider::Response
 | --- | --- |
 | ログ | `Logging.log` は allow list フィールドのみ使用 |
 | 例外 | `Error` が許可された context のみをサニタイズしてメッセージを構築 |
-| `inspect` / `to_s` | `Credential` / `Response` は `[FILTERED]` |
-| Status / Rake | name / owner / provider / metadata_keys / source / version など非秘密情報のみ |
-
-## 4. 拡張ポイント
-
-- `config.register_provider(:name, klass_or_block)` で Provider を追加できます。
-- Provider は `Env::Gateway::Provider::Base` を継承し、`#fetch` を実装します。
-- AWS SDK は遅延ロードし、`client:` 注入でテスト時に外部接続を避けられます。
+| `inspect` / `to_s` | `Credential#to_s` は `[FILTERED]` を返し、`Credential#inspect` は値を `[FILTERED]` にする |
+| Status / Rake | name / owner / metadata_keys / source / fingerprint など非秘密情報のみ |

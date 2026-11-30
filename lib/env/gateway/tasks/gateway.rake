@@ -11,7 +11,7 @@ namespace :env do
       end
 
       rows.each do |row|
-        puts "#{row[:name]}\towner=#{row[:owner]}\tprovider=#{row[:provider]}" \
+        puts "#{row[:name]}\towner=#{row[:owner]}" \
              "\tmetadata_keys=#{row[:metadata_keys].join(',')}"
       end
     end
@@ -22,7 +22,7 @@ namespace :env do
 
       credential = Env::Gateway.fetch(args[:name])
       summary = credential.safe_summary
-      puts "name=#{summary[:name]} version=#{summary[:version]} source=#{summary[:source]}" \
+      puts "name=#{summary[:name]} fingerprint=#{summary[:fingerprint]} source=#{summary[:source]}" \
            " fetched_at=#{summary[:fetched_at]}"
     end
   end
