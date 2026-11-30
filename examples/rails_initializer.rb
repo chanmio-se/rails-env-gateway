@@ -20,7 +20,19 @@ Env::Gateway.configure do |config|
     env_key "SENDGRID_API_KEY"
     owner :membership
   end
+
+  config.service :checkout do
+    owner :deal
+    metadata runbook: "docs/runbooks/credential/checkout.md"
+
+    credential :key,      env_key: "CHECKOUT_KEY"
+    credential :password, env_key: "CHECKOUT_PASSWORD"
+    credential :id,       env_key: "CHECKOUT_ID", secret: false
+  end
 end
 
-# 利用側
+# 利用側の例
+#
+# fetch_value は Credential を経由せず、生の文字列だけを返します。
+# 設定先へ渡す以外には使わず、puts / ログには流さないでください。
 # Stripe.api_key = Env::Gateway.fetch_value(:stripe)

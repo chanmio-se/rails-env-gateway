@@ -16,4 +16,7 @@ end
 
 credential = Env::Gateway.fetch(:payments)
 puts credential.safe_summary # => 秘密値を含まないハッシュ
-puts credential.value        # => "replace-me"（明示的に要求した場合のみ）
+puts credential.inspect      # => value=[FILTERED]（値は出ない）
+
+# credential.value / Env::Gateway.fetch_value(:payments) は生の文字列を返します。
+# ログや puts には流さず、利用側の設定に使うときだけ取得してください。

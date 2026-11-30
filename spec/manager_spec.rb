@@ -2,7 +2,7 @@
 
 RSpec.describe Env::Gateway::Manager do
   around do |example|
-    originals = { "API_KEY" => ENV["API_KEY"], "API" => ENV["API"] }
+    originals = { "API_KEY" => ENV["API_KEY"] }
     example.run
   ensure
     originals.each do |key, value|
@@ -34,11 +34,12 @@ RSpec.describe Env::Gateway::Manager do
     expect(credential.metadata).to eq(service: "billing", env_key: "API_KEY")
   end
 
-  it "derives the ENV key from the credential name when omitted" do
+  it "requires an explicit ENV key" do
     ENV["API"] = "secret"
-    Env::Gateway.configure { |config| config.register(:api) { owner :ops } }
 
-    expect(manager.fetch(:api).source).to eq("env:API")
+    expect {
+      Env::Gateway.configure { |config| config.register(:api) { owner :ops } }
+    }.to raise_error(Env::Gateway::ConfigurationError, /env_key is required/)
   end
 
   it "exposes a metadata-only status" do

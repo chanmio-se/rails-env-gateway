@@ -2,15 +2,15 @@
 
 module Env
   module Gateway
-  # A snapshot of a credential. The raw value is only reachable through the
-  # explicit #value reader; #to_s and #inspect are always redacted.
+  # A snapshot of a credential. Secret values are redacted in #to_s and
+  # #inspect; fields explicitly marked secret: false are treated as public.
   class Credential
     REDACTED = "[FILTERED]"
 
     attr_reader :name, :value, :fingerprint, :source, :fetched_at, :owner, :metadata
 
     def initialize(name:, value:, fingerprint:, source:, fetched_at: Time.now,
-                   owner: nil, metadata: {})
+                   owner: nil, metadata: {}, secret: true)
       if value.nil? || value.to_s.empty?
         raise ArgumentError, "value must not be empty"
       end
@@ -22,28 +22,36 @@ module Env
       @fetched_at = fetched_at
       @owner = owner&.to_sym
       @metadata = metadata.dup.freeze
+      @secret = secret != false
       freeze
     end
 
-    # Deliberately redacted: accidental interpolation into logs is harmless.
+    def secret?
+      @secret
+    end
+
+    # Secret values are redacted; fields explicitly marked secret: false are
+    # treated as public and may be rendered.
     def to_s
-      REDACTED
+      secret? ? REDACTED : value
     end
 
     def inspect
       "#<#{self.class.name} name=#{name} fingerprint=#{fingerprint || "unknown"} " \
         "source=#{source} metadata_keys=#{metadata.keys.map(&:to_s).sort.join(",")} " \
-        "value=#{REDACTED}>"
+        "value=#{secret? ? REDACTED : value}>"
     end
 
     def safe_summary
-      {
+      summary = {
         name: name,
         owner: owner,
         source: source,
         fingerprint: fingerprint,
         fetched_at: fetched_at
       }
+      summary[:value] = value unless secret?
+      summary
     end
   end
   end
