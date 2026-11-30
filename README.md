@@ -36,7 +36,8 @@ Env::Gateway.configure do |config|
   config.register :stripe do
     env_key "STRIPE_API_KEY"
     owner :deal
-    metadata service: "payments", tier: "critical"
+    metadata service: "payments", tier: "critical",
+             runbook: "docs/runbooks/credential/stripe.md"
   end
 
   config.register :sendgrid do
@@ -54,7 +55,7 @@ end
 | --- | --- |
 | `env_key "KEY"` | 参照する ENV キー。省略すると Credential 名を大文字にしたキーを使います |
 | `owner :team` | 管理責任チーム（必須） |
-| `metadata **attrs` | 監査用の非秘密メタデータ |
+| `metadata **attrs` | 監査用の非秘密メタデータ。runbook のパスなどもここに置けます |
 
 `env_key` には ENV キー名だけを書き、秘密値そのものは書かないでください。
 
@@ -84,7 +85,7 @@ puts credential.inspect # ... value=[FILTERED]
 ```ruby
 Env::Gateway.status(:stripe)
 # => { name: :stripe, owner: :deal,
-#      metadata_keys: ["service", "tier"] }
+#      metadata_keys: ["runbook", "service", "tier"] }
 ```
 
 ## 取得元
@@ -155,13 +156,15 @@ bin/rails env/gateway:fetch[stripe] # メタデータのみ表示
    config.register :stripe do
      env_key "STRIPE_API_KEY"
      owner :deal
-     metadata service: "payments"
+     metadata service: "payments", runbook: "docs/runbooks/credential.md"
    end
    ```
 
 2. デプロイ先の ENV に値を設定します。秘密値は runbook に書きません。
 3. `bin/rails env/gateway:status` で登録を確認します。
 4. `docs/runbooks/credential.md` の管理表に名前・ENV キー・owner・追加日を追記してコミットします。
+
+`metadata` に `runbook` を入れておくと `credential.metadata[:runbook]` から参照できます。ただし `status` / Rake には値ではなくキー名（`metadata_keys`）しか表示されない点に注意してください。
 
 ### 値を更新する（ローテーション）
 

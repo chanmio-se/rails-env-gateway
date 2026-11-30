@@ -13,7 +13,7 @@ Env::Gateway.configure do |config|
   config.register :stripe do
     env_key "STRIPE_API_KEY"
     owner :deal
-    metadata service: "payments"
+    metadata service: "payments", runbook: "docs/runbooks/credential/stripe.md"
   end
 
   config.register :sendgrid do
