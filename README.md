@@ -35,7 +35,7 @@ gem "env-gateway"
 Env::Gateway.configure do |config|
   config.register :stripe do
     env_key "STRIPE_API_KEY"
-    owner :deal
+    owner :TEAM+
     metadata service: "payments", tier: "critical",
              runbook: "docs/runbooks/credential/stripe.md"
   end
@@ -59,9 +59,9 @@ end
 
 ```ruby
 Env::Gateway.configure do |config|
-  config.service :checkout do
-    owner :deal
-    metadata runbook: "docs/runbooks/credential/checkout.md"
+  config.service :checkout_api do
+    owner :TEAM_A
+    metadata runbook: "docs/runbooks/credential/checkout_api.md"
 
     credential :key,      env_key: "CHECKOUT_KEY"
     credential :password, env_key: "CHECKOUT_PASSWORD"
@@ -70,13 +70,13 @@ Env::Gateway.configure do |config|
   end
 end
 
-set = Env::Gateway.service(:checkout)
+set = Env::Gateway.service(:checkout_api)
 set.key.value            # 生の文字列
 set.password.fingerprint # field ごとのローテーション確認
 set.safe_summary         # fingerprint（secret: false の field は value も）
 set.inspect              # 秘密 field は [FILTERED]
 
-Env::Gateway.service_value(:checkout, :key) # 1 field の生の文字列
+Env::Gateway.service_value(:checkout_api, :key) # 1 field の生の文字列
 ```
 
 | DSL | 意味 |
@@ -112,12 +112,12 @@ credential.safe_summary # => 秘密値を含まない Hash
 
 ```ruby
 Env::Gateway.status(:stripe)
-# => { name: :stripe, owner: :deal,
+# => { name: :stripe, owner: :TEAM_B,
 #      metadata_keys: ["runbook", "service", "tier"] }
 
 # service は field 名も返す（値は返さない）
 Env::Gateway.status(:checkout)
-# => { name: :checkout, owner: :deal,
+# => { name: :checkout, owner: :TEAM_B,
 #      metadata_keys: ["runbook"], fields: [:key, :password, :id, :url] }
 ```
 
@@ -168,14 +168,13 @@ bin/rails env/gateway:service[checkout]  # 秘密 field は fingerprint、secret
 
 ## Runbook
 
-運用手順は `docs/runbooks/credential.md` に残し、変更のたびに更新します。
+運用手順は `docs/runbooks/credential/stripe.md` に残し、変更のたびに更新します。
 
 ### 追加
 
 1. `config/initializers/env/gateway.rb` に定義を追加。
 2. デプロイ先の ENV に値を設定（秘密値は runbook に書かない）。
 3. `bin/rails env/gateway:status` で登録を確認。
-4. 管理表に名前・ENV キー・owner・追加日を追記してコミット。
 
 `metadata[:runbook]` は `credential.metadata[:runbook]` で参照できます。`status` / Rake に出るのはキー名（`metadata_keys`）のみです。
 
@@ -183,20 +182,7 @@ bin/rails env/gateway:service[checkout]  # 秘密 field は fingerprint、secret
 
 1. デプロイ先の ENV 値を差し替える。
 2. `bin/rails runner 'puts Env::Gateway.fetch(:stripe).fingerprint'` で fingerprint の変化を確認（service は `Env::Gateway.service(:checkout).key.fingerprint`）。
-3. 管理表に更新日と fingerprint の変更履歴を追記。
 
-### 削除
-
-1. 初期化ファイルから定義を削除。
-2. デプロイ先の ENV キーを削除。
-3. 管理表から行を削除し、削除日を残す。
-
-管理表の例:
-
-| name | env_key | owner | added | updated |
-| --- | --- | --- | --- | --- |
-| stripe | `STRIPE_API_KEY` | deal | 2026-11-30 | 2026-11-30 |
-| checkout (key) | `CHECKOUT_KEY` | deal | 2026-11-30 | 2026-11-30 |
 
 runbook や `docs/` には、ENV キー名・owner・fingerprint・日付などのメタデータだけを書き、秘密値は書かないでください。
 
